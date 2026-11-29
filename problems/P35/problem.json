@@ -4,6 +4,7 @@
   "topic": "二维数组/模拟",
   "difficulty": "中等",
   "language": "C",
+  "source": "趣味数学及编程拓展·螺旋填数",
   "contest_type": "oi",
   "build": {
     "command": "gcc -O2 -std=c11 -o {bin} {src}",

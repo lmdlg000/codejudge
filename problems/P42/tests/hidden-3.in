@@ -1,0 +1,6 @@
+5
+NEW a p
+NEW b q
+PLUS c a b
+PLUS c c a
+OUT c

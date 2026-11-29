@@ -1,0 +1,7 @@
+6
+SET a 2 3
+SET b 4 5
+ASSIGN a b
+PLUSEQ a b
+PREINC a
+OUT b

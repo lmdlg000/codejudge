@@ -1,0 +1,6 @@
+4
+SET a -5 0
+SET b 0 -5
+ADD a b
+PLUSEQ a b
+OUT a

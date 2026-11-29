@@ -1,0 +1,7 @@
+6
+SET a 3 4
+SET b 1 -2
+ADD a b
+PLUSEQ a b
+PREINC b
+POSTINC b

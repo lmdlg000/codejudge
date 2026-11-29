@@ -1,0 +1,6 @@
+5
+NEW a abc
+COPY b a
+SETIDX b 2 Z
+OUT a
+OUT b

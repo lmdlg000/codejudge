@@ -3,6 +3,8 @@
   "title": "报数出圈",
   "topic": "输入输出/分支循环/字符串/模拟",
   "difficulty": "简单",
+  "language": "C++",
+  "source": "本地原创题",
   "contest_type": "oi",
   "build": {
     "command": "g++ -O2 -std=c++17 -o {bin} {src}",

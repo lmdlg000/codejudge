@@ -4,6 +4,7 @@
   "topic": "结构体/多分支",
   "difficulty": "中等",
   "language": "C",
+  "source": "C 语言题库·2022 秋程序设计题",
   "contest_type": "acm",
   "build": {
     "command": "gcc -O2 -std=c11 -o {bin} {src}",

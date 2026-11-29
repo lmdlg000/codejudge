@@ -4,6 +4,7 @@
   "topic": "数论/同余枚举",
   "difficulty": "中等",
   "language": "C",
+  "source": "趣味数学及编程拓展·4.1 韩信点兵",
   "contest_type": "acm",
   "build": {
     "command": "gcc -O2 -std=c11 -o {bin} {src}",

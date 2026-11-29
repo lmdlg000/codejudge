@@ -1,0 +1,5 @@
+4
+NEW a abcdef
+SETIDX a 0 A
+OUT a
+EQ a a

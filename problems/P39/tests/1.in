@@ -1,0 +1,9 @@
+3
+Alice 8000
+Bob 6000
+Cindy 9000
+4
+Q Alice
+Q Dave
+SORT
+BYNAME

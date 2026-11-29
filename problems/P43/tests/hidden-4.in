@@ -1,0 +1,9 @@
+int
+7
+S1 10
+S2 20
+SWAP
+SWAP
+G1
+G2
+OUT

@@ -1,0 +1,4 @@
+3
+SET c 0 0
+OUT c
+ASSIGN c c

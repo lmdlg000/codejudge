@@ -1,0 +1,6 @@
+5
+SET a 10 20
+SET b 1 2
+ADD a b
+ADD a b
+ADD a b

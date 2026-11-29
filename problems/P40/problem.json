@@ -1,0 +1,19 @@
+{
+  "id": "P40",
+  "title": "类型转换实验",
+  "topic": "强制类型转换/位模式/整数除法",
+  "difficulty": "中等",
+  "language": "C++",
+  "source": "课程笔记 · 第 3 章 §3.3 强制类型转换",
+  "contest_type": "acm",
+  "build": {
+    "command": "g++ -O2 -std=c++17 -o {bin} {src}",
+    "src": "main.cpp"
+  },
+  "limits": {
+    "time_ms": 1000,
+    "memory_mb": 256
+  },
+  "score": 100,
+  "compare_mode": "trim"
+}

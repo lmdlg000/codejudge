@@ -1,0 +1,5 @@
+4
+SET a 1 2
+SET b 3 4
+ADD a b
+OUT b

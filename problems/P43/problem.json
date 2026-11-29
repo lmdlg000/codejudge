@@ -1,0 +1,19 @@
+{
+  "id": "P43",
+  "title": "Pair 模板",
+  "topic": "类模板/链式调用/友元函数模板",
+  "difficulty": "中等",
+  "language": "C++",
+  "source": "课程笔记 · 第 9 章 §9.4 类模板 Pair<T>",
+  "contest_type": "oi",
+  "build": {
+    "command": "g++ -O2 -std=c++17 -o {bin} {src}",
+    "src": "main.cpp"
+  },
+  "limits": {
+    "time_ms": 1000,
+    "memory_mb": 256
+  },
+  "score": 100,
+  "compare_mode": "trim"
+}

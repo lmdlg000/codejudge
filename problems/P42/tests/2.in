@@ -1,0 +1,5 @@
+4
+NEW a abc
+CAT a def
+OUT a
+EQ a a

@@ -1,0 +1,19 @@
+{
+  "id": "P41",
+  "title": "继承链轨迹",
+  "topic": "继承/构造析构顺序/虚析构",
+  "difficulty": "中等",
+  "language": "C++",
+  "source": "课程笔记 · 第 9 章 §9.10 构造析构顺序 / 第 10 章 §10.6 虚析构",
+  "contest_type": "oi",
+  "build": {
+    "command": "g++ -O2 -std=c++17 -o {bin} {src}",
+    "src": "main.cpp"
+  },
+  "limits": {
+    "time_ms": 1000,
+    "memory_mb": 256
+  },
+  "score": 100,
+  "compare_mode": "trim"
+}

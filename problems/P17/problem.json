@@ -3,6 +3,8 @@
   "title": "弹幕射击",
   "topic": "多态/链表/多文件工程/状态机",
   "difficulty": "困难",
+  "language": "C++",
+  "source": "实验课 Session7 射击框架",
   "contest_type": "oi",
   "build": {
     "command": "make",

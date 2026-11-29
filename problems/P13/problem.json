@@ -3,6 +3,8 @@
   "title": "共同空闲",
   "topic": "区间归并/双指针求交/多文件工程",
   "difficulty": "中等",
+  "language": "C++",
+  "source": "本地原创题",
   "contest_type": "oi",
   "build": {
     "command": "make",

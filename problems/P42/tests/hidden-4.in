@@ -1,0 +1,5 @@
+4
+NEW a Hello
+COPY b a
+ASSIGN b a
+OUT b

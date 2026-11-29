@@ -4,6 +4,7 @@
   "topic": "数论/埃氏筛",
   "difficulty": "中等",
   "language": "C++",
+  "source": "C++ 历年试卷改编",
   "contest_type": "acm",
   "build": {
     "command": "g++ -O2 -std=c++17 -o {bin} {src}",

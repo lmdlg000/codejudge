@@ -4,6 +4,7 @@
   "topic": "动态规划/递推",
   "difficulty": "困难",
   "language": "C++",
+  "source": "趣味数学及编程拓展·数字三角形",
   "contest_type": "oi",
   "build": {
     "command": "g++ -O2 -std=c++17 -o {bin} {src}",

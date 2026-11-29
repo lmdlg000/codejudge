@@ -1,0 +1,7 @@
+5
+SET a 1 1
+SET b 2 2
+SET c 3 3
+ADD a b
+PLUSEQ c a
+OUT c

@@ -1,0 +1,8 @@
+int
+6
+S1 1
+S2 2
+CHAIN 3 4
+G2
+SWAP
+OUT

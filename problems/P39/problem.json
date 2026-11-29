@@ -1,0 +1,19 @@
+{
+  "id": "P39",
+  "title": "员工索引表",
+  "topic": "STL map/find/vector 排序",
+  "difficulty": "中等",
+  "language": "C++",
+  "source": "课程笔记 · 第 11 章 §11.13 STL map 索引表与排序",
+  "contest_type": "acm",
+  "build": {
+    "command": "g++ -O2 -std=c++17 -o {bin} {src}",
+    "src": "main.cpp"
+  },
+  "limits": {
+    "time_ms": 1000,
+    "memory_mb": 256
+  },
+  "score": 100,
+  "compare_mode": "trim"
+}

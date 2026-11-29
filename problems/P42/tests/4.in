@@ -1,0 +1,7 @@
+5
+NEW a abc
+ASSIGN a a
+OUT a
+COPY b a
+ASSIGN b a
+OUT b

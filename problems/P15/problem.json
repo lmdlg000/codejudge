@@ -3,6 +3,8 @@
   "title": "成绩单排版",
   "topic": "格式化输出/数组统计/字符串",
   "difficulty": "简单",
+  "language": "C",
+  "source": "C 语言题库改编",
   "contest_type": "oi",
   "build": {
     "command": "gcc -O2 -std=c11 -o {bin} {src}",

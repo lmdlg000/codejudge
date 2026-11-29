@@ -4,6 +4,7 @@
   "topic": "BFS/最短路",
   "difficulty": "困难",
   "language": "C++",
+  "source": "趣味数学及编程拓展·7.8 迷宫",
   "contest_type": "oi",
   "build": {
     "command": "g++ -O2 -std=c++17 -o {bin} {src}",

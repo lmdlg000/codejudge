@@ -1,0 +1,6 @@
+6
+NEW a x
+CAT a yz
+CAT a 123
+OUT a
+EQ a a

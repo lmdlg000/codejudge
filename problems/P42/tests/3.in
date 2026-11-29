@@ -1,0 +1,7 @@
+6
+NEW a abc
+NEW b xyz
+PLUS c a b
+OUT c
+CAT a b
+OUT a

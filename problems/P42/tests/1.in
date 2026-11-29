@@ -1,0 +1,7 @@
+6
+NEW a hello
+COPY b a
+SETIDX b 0 H
+OUT a
+OUT b
+EQ a b

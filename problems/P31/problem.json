@@ -4,6 +4,7 @@
   "topic": "数论/筛法/双指针",
   "difficulty": "中等",
   "language": "C++",
+  "source": "趣味数学及编程拓展·2.6.1 哥德巴赫",
   "contest_type": "acm",
   "build": {
     "command": "g++ -O2 -std=c++17 -o {bin} {src}",

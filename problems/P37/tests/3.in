@@ -1,0 +1,8 @@
+7
+SET a 1 1
+SET b 2 3
+ADD a b
+ASSIGN a b
+PREINC a
+POSTINC a
+OUT a

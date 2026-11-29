@@ -1,0 +1,4 @@
+3
+SET a 7 8
+POSTINC a
+OUT a

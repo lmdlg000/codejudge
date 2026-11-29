@@ -4,6 +4,7 @@
   "topic": "二维数组/格式化输出",
   "difficulty": "简单",
   "language": "C",
+  "source": "C 语言题库·2022 秋完善题",
   "contest_type": "oi",
   "build": {
     "command": "gcc -O2 -std=c11 -o {bin} {src}",
