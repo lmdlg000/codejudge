@@ -16,7 +16,9 @@ import { useSubmissionList } from '../composables/useSubmission.js'
 import { useProblems } from '../composables/useProblems.js'
 import {
   effectiveAuthMode,
-  isLoggedIn
+  isLoggedIn,
+  isReviewer,
+  currentUserId
 } from '../composables/useAuth.js'
 import { supabase } from '../api/supabase.js'
 import { getSubmissions, getSubmission } from '../api/client.js'
@@ -52,10 +54,15 @@ const loadedOnce = ref(false)
 const activeTab = ref('local') // cloud | local
 const showTabs = computed(() => effectiveAuthMode.value)
 
-const sourceTabs = [
-  { key: 'cloud', label: '云端 · 按账号隔离' },
-  { key: 'local', label: '本机 · reports/' }
-]
+const sourceTabs = computed(() => {
+  const tabs = [
+    { key: 'cloud', label: '云端 · 按账号隔离' }
+  ]
+  // 管理员单独一栏看全站提交，避免和普通用户的个人历史混在一起
+  if (isReviewer.value) tabs.push({ key: 'all', label: '全部提交 · 管理员' })
+  tabs.push({ key: 'local', label: '本机 · reports/' })
+  return tabs
+})
 
 /* —— 云端数据 —— */
 const cloudItems = ref([])
@@ -64,9 +71,19 @@ const cloudLoading = ref(false)
 const cloudError = ref(null)
 const cloudLoaded = ref(false)
 
+/* —— 管理员全站提交（仅 reviewers 可见，独立于个人历史）—— */
+const adminItems = ref([])
+const adminTotal = ref(0)
+const adminLoading = ref(false)
+const adminError = ref(null)
+const adminLoaded = ref(false)
+
 /** 当前 tab 的列表（筛选后） */
 const visibleItems = computed(() => {
-  const list = activeTab.value === 'cloud' ? cloudItems.value : items.value
+  let list
+  if (activeTab.value === 'cloud') list = cloudItems.value
+  else if (activeTab.value === 'all') list = adminItems.value
+  else list = items.value
   if (!filterVerdict.value) return list
   return list.filter(
     (it) => it.verdict === filterVerdict.value || it.async_status === filterVerdict.value
@@ -85,7 +102,10 @@ function rowScore(it) {
 /** 统计行：共 {total} 次评测 + 平均分 + 代码质量评级 */
 const statsText = computed(() => {
   const scores = visibleItems.value.map(rowScore).filter((s) => s != null)
-  const base = activeTab.value === 'cloud' ? cloudTotal.value : total.value
+  const base =
+    activeTab.value === 'cloud' ? cloudTotal.value
+      : activeTab.value === 'all' ? adminTotal.value
+        : total.value
   if (!scores.length) return `共 ${formatNum(base)} 次评测 · 暂无评分`
   const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
   const grade = avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F'
@@ -96,8 +116,14 @@ const statsTip =
   '平均分 = 有分数提交的得分均值；质量评级：A ≥ 90，B ≥ 80，C ≥ 70，D ≥ 60，F < 60。提交须先通过样例，故低分提交通常不会出现。'
 
 const canLoadMore = computed(() => {
-  const len = activeTab.value === 'cloud' ? cloudItems.value.length : items.value.length
-  const t = activeTab.value === 'cloud' ? cloudTotal.value : total.value
+  const len =
+    activeTab.value === 'cloud' ? cloudItems.value.length
+      : activeTab.value === 'all' ? adminItems.value.length
+        : items.value.length
+  const t =
+    activeTab.value === 'cloud' ? cloudTotal.value
+      : activeTab.value === 'all' ? adminTotal.value
+        : total.value
   return len < t
 })
 
@@ -125,9 +151,11 @@ async function fetchList(reset) {
   loadedOnce.value = true
 }
 
-/** 云端列表（RLS 按用户隔离，再过滤一次） */
+/** 云端列表（按当前账号过滤；RLS 是兜底，不能单靠它——复核人策略会放开全表读） */
 async function fetchCloud(reset) {
   if (!effectiveAuthMode.value || !supabase || !isLoggedIn.value) return
+  const uid = currentUserId()
+  if (!uid) return
   if (reset) offset.value = 0
   cloudLoading.value = true
   cloudError.value = null
@@ -136,6 +164,7 @@ async function fetchCloud(reset) {
     let q = supabase
       .from('submissions')
       .select('*', { count: 'exact' })
+      .eq('user_id', uid)
       .order('created_at', { ascending: false })
       .range(offset.value, offset.value + LIMIT - 1)
     if (filterProblem.value) q = q.eq('problem_id', filterProblem.value)
@@ -152,34 +181,64 @@ async function fetchCloud(reset) {
   }
 }
 
+/** 管理员全站视图：不加 user_id，靠 reviewers 的 RLS 策略放行；与个人历史严格分开 */
+async function fetchAdmin(reset) {
+  if (!effectiveAuthMode.value || !supabase || !isLoggedIn.value || !isReviewer.value) return
+  if (reset) offset.value = 0
+  adminLoading.value = true
+  adminError.value = null
+  try {
+    await loadProblems()
+    let q = supabase
+      .from('submissions')
+      .select('*', { count: 'exact' })
+      .order('created_at', { ascending: false })
+      .range(offset.value, offset.value + LIMIT - 1)
+    if (filterProblem.value) q = q.eq('problem_id', filterProblem.value)
+    const { data, error: qerr, count } = await q
+    if (qerr) throw qerr
+    const mapped = mapCloudSummaries(data || [], titleMap())
+    adminItems.value = reset ? mapped : adminItems.value.concat(mapped)
+    adminTotal.value = count != null ? count : adminItems.value.length
+    adminLoaded.value = true
+  } catch (e) {
+    adminError.value = toApiError(e)
+  } finally {
+    adminLoading.value = false
+  }
+}
+
+function reloadCurrent(reset) {
+  if (activeTab.value === 'cloud') fetchCloud(reset)
+  else if (activeTab.value === 'all') fetchAdmin(reset)
+  else fetchList(reset)
+}
+
 function onFilterChange() {
   syncQuery()
-  if (activeTab.value === 'cloud') fetchCloud(true)
-  else fetchList(true)
+  reloadCurrent(true)
 }
 
 function clearFilter() {
   filterProblem.value = ''
   filterVerdict.value = ''
   syncQuery()
-  if (activeTab.value === 'cloud') fetchCloud(true)
-  else fetchList(true)
+  reloadCurrent(true)
 }
 
 function onTabChange(key) {
   activeTab.value = key
   syncQuery()
-  if (key === 'cloud') {
-    if (!cloudLoaded.value) fetchCloud(true)
-  } else if (!loadedOnce.value) {
-    fetchList(true)
-  }
+  if (key === 'cloud' && !cloudLoaded.value) fetchCloud(true)
+  else if (key === 'all' && !adminLoaded.value) fetchAdmin(true)
+  else if (key === 'local' && !loadedOnce.value) fetchList(true)
 }
 
 async function loadMore() {
   offset.value += LIMIT
-  if (activeTab.value === 'cloud') {
-    fetchCloud(false)
+  if (activeTab.value === 'cloud' || activeTab.value === 'all') {
+    if (activeTab.value === 'cloud') fetchCloud(false)
+    else fetchAdmin(false)
     return
   }
   const query = { limit: LIMIT, offset: offset.value }
@@ -205,7 +264,10 @@ function openRow(sid) {
 async function openJson(sid) {
   try {
     let data
-    if (activeTab.value === 'cloud' && effectiveAuthMode.value && isLoggedIn.value && supabase) {
+    if (
+      (activeTab.value === 'cloud' || activeTab.value === 'all') &&
+      effectiveAuthMode.value && isLoggedIn.value && supabase
+    ) {
       const { data: row, error: qerr } = await supabase
         .from('submissions')
         .select('*')
@@ -244,9 +306,11 @@ onMounted(() => {
   // 默认 tab：已登录云端；未登录 / 本地匿名模式本机（Δ1-4）
   if (effectiveAuthMode.value) {
     const qTab = String(route.query.tab || '')
-    if (qTab === 'cloud' || qTab === 'local') activeTab.value = qTab
+    if (qTab === 'all' && isReviewer.value) activeTab.value = 'all'
+    else if (qTab === 'cloud' || qTab === 'local') activeTab.value = qTab
     else activeTab.value = isLoggedIn.value ? 'cloud' : 'local'
     if (activeTab.value === 'cloud') fetchCloud(true)
+    else if (activeTab.value === 'all') fetchAdmin(true)
     else fetchList(true)
   } else {
     activeTab.value = 'local'
@@ -262,8 +326,7 @@ watch(
     if (p !== filterProblem.value || v !== filterVerdict.value) {
       filterProblem.value = p
       filterVerdict.value = v
-      if (activeTab.value === 'cloud') fetchCloud(true)
-      else fetchList(true)
+      reloadCurrent(true)
     }
   }
 )
@@ -274,7 +337,7 @@ watch(
     <div class="page__main container container--wide">
       <h1>这台机器上的每一次评测，都在这里</h1>
 
-      <!-- 数据源双 tab（仅 supabase 模式渲染；local 模式保持现状） -->
+      <!-- 数据源 tab（仅 supabase 模式渲染；管理员额外多一个全站视图） -->
       <AppTabs
         v-if="showTabs"
         v-model="activeTab"
@@ -358,8 +421,39 @@ watch(
         </template>
       </template>
 
+      <!-- ========== 管理员全站提交 tab ========== -->
+      <template v-else-if="activeTab === 'all'">
+        <p class="admin-note caption">
+          管理员视图：这里汇总全站所有账号的提交（仅 <code>reviewers</code> 白名单可读）。看自己的记录请切回「云端 · 按账号隔离」。
+        </p>
+        <p v-if="adminLoading && !adminLoaded" class="caption" aria-live="polite">提交记录加载中…</p>
+        <ErrorBar v-else-if="adminError" :error="adminError" />
+        <EmptyState
+          v-else-if="adminLoaded && !visibleItems.length && !hasFilter"
+          illustration="inbox"
+          illustration-title="全站还没有评测记录示意"
+          text="目前还没有任何云端提交记录。"
+        />
+        <EmptyState
+          v-else-if="adminLoaded && !visibleItems.length && hasFilter"
+          illustration="inbox"
+          illustration-title="筛选无结果示意"
+          text="该条件下没有提交记录。换个题目或看全部。"
+          action-label="看全部"
+          @action="clearFilter"
+        />
+        <template v-else-if="adminLoaded">
+          <HistoryTable :items="visibleItems" :source="rowSource" @open="openRow" @json="openJson" />
+          <div v-if="canLoadMore" class="more">
+            <AppButton variant="secondary" :disabled="adminLoading" @click="loadMore">
+              {{ adminLoading ? '加载中…' : '加载更多' }}
+            </AppButton>
+          </div>
+        </template>
+      </template>
+
       <!-- ========== 本机 tab（= 现状行为） ========== -->
-      <template v-else>
+      <template v-else-if="activeTab === 'local'">
         <p v-if="loading && !loadedOnce" class="caption" aria-live="polite">提交记录加载中…</p>
 
         <ErrorBar v-else-if="error" :error="error" />
@@ -401,6 +495,13 @@ watch(
 .source-tabs {
   margin: var(--space-5) 0 0;
   max-width: 420px;
+}
+
+.admin-note {
+  margin: 0 0 var(--space-3);
+  color: var(--code-accent);
+  border-left: 2px solid var(--primary);
+  padding-left: var(--space-3);
 }
 
 .filter {

@@ -12,6 +12,7 @@ import {
   authMode,
   effectiveAuthMode,
   isLoggedIn,
+  isReviewer,
   displayName,
   emailText,
   signOut
@@ -281,6 +282,7 @@ function goLogin() {
               aria-haspopup="menu"
               @click="toggleMenu"
             >
+              <span v-if="isReviewer" class="header__role micro" title="复核管理员：可在提交历史切换「全部提交」视图">管理员</span>
               <span class="header__username mono-data" :title="shownName">{{ shownName }}</span>
               <span class="header__caret" aria-hidden="true">▾</span>
             </button>
@@ -291,6 +293,13 @@ function goLogin() {
               role="menu"
             >
               <p class="header__menu-email mono-data" :title="emailText">{{ emailText }}</p>
+              <router-link
+                v-if="isReviewer"
+                to="/admin-review"
+                class="header__menu-item"
+                role="menuitem"
+                @click="closeMenu(false)"
+              >人工复核队列</router-link>
               <button
                 type="button"
                 class="header__menu-item header__menu-item--danger"
@@ -364,6 +373,13 @@ function goLogin() {
         :class="{ 'header__drawer-link--active': isActive(l.match) }"
         :aria-current="isActive(l.match) ? 'page' : undefined"
       >{{ l.label }}</router-link>
+
+      <router-link
+        v-if="isReviewer"
+        to="/admin-review"
+        class="header__drawer-link"
+        @click="closeDrawer"
+      >人工复核队列</router-link>
 
       <!-- 抽屉底部：退出登录（danger） -->
       <button
@@ -587,6 +603,15 @@ function goLogin() {
   white-space: nowrap;
 }
 
+.header__role {
+  color: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 1px 4px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .header__caret {
   color: var(--text-muted);
   font-size: 12px;
@@ -635,6 +660,11 @@ function goLogin() {
   font-size: var(--text-body);
   cursor: pointer;
   color: var(--text-primary);
+  text-decoration: none;
+}
+
+.header__menu-item:not(.header__menu-item--danger):hover {
+  background: var(--bg-subtle);
 }
 
 .header__menu-item--danger:hover {

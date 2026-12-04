@@ -32,6 +32,28 @@ export const configMismatch = computed(() => authMode && modeDegraded.value)
 /** 是否已登录 */
 export const isLoggedIn = computed(() => !!session.value && !!user.value)
 
+/** 是否复核管理员（reviewers 白名单；与个人历史隔离逻辑配套） */
+export const isReviewer = ref(false)
+
+/** 刷新管理员身份：未登录 / 未配置云模式 / 表不可读一律视为普通用户 */
+export async function refreshReviewerStatus() {
+  if (!authMode || !supabase || !session.value || !user.value || !user.value.id) {
+    isReviewer.value = false
+    return false
+  }
+  try {
+    const { data, error } = await supabase
+      .from('reviewers')
+      .select('id')
+      .eq('id', user.value.id)
+      .maybeSingle()
+    isReviewer.value = !error && !!data
+  } catch {
+    isReviewer.value = false
+  }
+  return isReviewer.value
+}
+
 /** 展示名：GitHub 用户名 > username > 邮箱 */
 export const displayName = computed(() => {
   const u = user.value
@@ -46,6 +68,11 @@ export const emailText = computed(() => (user.value && user.value.email) || '')
 /** 当前 access_token（提交带 Authorization 头用） */
 export function accessToken() {
   return session.value ? session.value.access_token : null
+}
+
+/** 当前登录用户 uid（前端二次过滤按账号隔离的数据用） */
+export function currentUserId() {
+  return user.value ? user.value.id : null
 }
 
 /** 事件订阅：SIGNED_IN / SIGNED_OUT（返回退订函数） */
@@ -178,6 +205,7 @@ export function initAuth(deps = {}) {
       ready.value = true
       sessionReady = true
       validateSession()
+      refreshReviewerStatus()
     })
     .catch(() => {
       ready.value = true
@@ -193,6 +221,7 @@ export function initAuth(deps = {}) {
       hadSession = !!s
       sessionReady = true
       ready.value = true
+      refreshReviewerStatus()
       emitAuth(event, s)
       return
     }
@@ -215,6 +244,8 @@ export function initAuth(deps = {}) {
         )
         .then(() => {}, () => {})
 
+      refreshReviewerStatus()
+
       // 仅在「无会话 → 有会话」时弹 toast 并回跳（避免刷新/换票重复弹）
       if (!hadSession) {
         hadSession = true
@@ -227,6 +258,7 @@ export function initAuth(deps = {}) {
       }
     } else if (event === 'SIGNED_OUT') {
       hadSession = false
+      isReviewer.value = false
     }
     emitAuth(event, s)
   })

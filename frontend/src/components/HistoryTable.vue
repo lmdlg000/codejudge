@@ -18,6 +18,16 @@ const props = defineProps({
 
 const emit = defineEmits(['open', 'json'])
 
+/** 来源徽章：管理员全站视图独立标识，不再误显示成「本机」 */
+const SOURCE_LABEL = {
+  cloud: '云端 · 按账号隔离',
+  all: '全部提交 · 管理员',
+  local: '本机'
+}
+function sourceLabel(src) {
+  return SOURCE_LABEL[src] || '本机'
+}
+
 /** ΔAI：异步流行显示状态标签（human_reviewed_* 变体各自标签） */
 function asyncLabel(status) {
   return ASYNC_STATUS_LABEL[status] || (isHumanReviewed(status) ? '复核完成' : '评分中')
@@ -86,7 +96,7 @@ function fileLabelOf(it) {
               v-if="source"
               class="htable__src"
               :class="`htable__src--${source}`"
-            >{{ source === 'cloud' ? '云端 · 按账号隔离' : '本机' }}</span>
+            >{{ sourceLabel(source) }}</span>
           </td>
           <!-- 列头常驻，缺失显示「—」 -->
           <td class="htable__file mono-data">{{ fileLabelOf(it) }}</td>
@@ -140,7 +150,7 @@ function fileLabelOf(it) {
           v-if="source"
           class="htable__src"
           :class="`htable__src--${source}`"
-        >{{ source === 'cloud' ? '云端 · 按账号隔离' : '本机' }}</span>
+        >{{ sourceLabel(source) }}</span>
       </p>
       <p class="hcard__file mono-data">{{ fileLabelOf(it) }} · {{ modeShort(it.mode) }}</p>
       <p class="hcard__score mono-data">
@@ -249,6 +259,13 @@ function fileLabelOf(it) {
   background: var(--info-bg);
   border-color: var(--info-border);
   border-left-color: var(--info-text);
+}
+
+.htable__src--all {
+  color: var(--primary);
+  background: var(--bg-subtle);
+  border-color: var(--primary);
+  border-left-color: var(--primary);
 }
 
 .htable__src--local {
