@@ -1,0 +1,19 @@
+{
+  "id": "P44",
+  "title": "“偏斜”的推理",
+  "topic": "数据结构/偏斜堆/逆推",
+  "difficulty": "困难",
+  "language": "C++",
+  "source": "ICPC 2025 · A-Skew-ed Reasoning",
+  "contest_type": "oi",
+  "build": {
+    "command": "g++ -O2 -std=c++17 -o {bin} {src}",
+    "src": "main.cpp"
+  },
+  "limits": {
+    "time_ms": 2000,
+    "memory_mb": 512
+  },
+  "score": 100,
+  "compare_mode": "trim"
+}

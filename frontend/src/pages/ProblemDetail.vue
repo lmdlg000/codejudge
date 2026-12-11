@@ -10,7 +10,6 @@ import { useRoute, useRouter } from 'vue-router'
 import MarkdownView from '../components/MarkdownView.vue'
 import CodeEditor from '../components/CodeEditor.vue'
 import FileListEditor from '../components/FileListEditor.vue'
-import OneCompilerEditor from '../components/OneCompilerEditor.vue'
 import CodeBlock from '../components/CodeBlock.vue'
 import TagBar from '../components/TagBar.vue'
 import ErrorBar from '../components/ErrorBar.vue'
@@ -163,9 +162,6 @@ const samplesPassed = computed(
   () => sampleStates.value.length > 0 && sampleStates.value.every((s) => s && s.passed)
 )
 
-/** OneCompiler 嵌入式编辑器（supabase 模式代码测试面） */
-const ocEditorRef = ref(null)
-
 /** 样例测试次数（「测此样例」与「运行样例」累计）；≥10 次仍不过 → 解锁备用通道 */
 const testAttempts = ref(0)
 const FORCE_THRESHOLD = 10
@@ -173,8 +169,8 @@ const forceAvailable = computed(
   () => needsSampleGate.value && !samplesPassed.value && testAttempts.value >= FORCE_THRESHOLD
 )
 
-/** 在嵌入式编辑器内测单个样例：注入 stdin → 触发运行 → 比对输出；
- *  嵌入式未回传结果（如 Console/I-O 页签影响）→ 云端 dry_run 兜底。 */
+/** 测单个样例：统一走云端 dry_run（UAPI 实跑，权威结果）。
+ *  不再用 OneCompiler iframe——加载慢、样式与本站不一致；本地编辑器只负责写码。 */
 async function testSampleInEditor(i) {
   const s = samples.value[i]
   if (!s || verifying.value) return
@@ -183,46 +179,38 @@ async function testSampleInEditor(i) {
   const states = [...sampleStates.value]
   states[i] = { running: true }
   sampleStates.value = states
-
-  const norm = (x) => String(x ?? '').replace(/\r\n/g, '\n').replace(/[ \t]+$/gm, '').trim()
-  let result = null
-  let source = 'embed'
-  // ① 嵌入式编辑器实跑（免费，OneCompiler 沙盒）
-  if (ocEditorRef.value) {
-    result = await ocEditorRef.value.runWithStdin(s.input)
-  }
-  // ② 兜底：云端 dry_run（UAPI 实跑，权威结果；带上 only_sample 供新版后端省调用）
-  if (!result) {
-    source = 'cloud'
-    try {
-      const payload = buildPayload()
-      payload.only_sample = i
-      const res = await verifySamples(payload, accessToken())
-      const one = (res && res.samples && res.samples[i]) || null
-      if (one) {
-        result = { stdout: one.actual ?? '', status: one.status || '', stderr: '' }
-      } else if (res && res.skipped) {
-        result = { stdout: '', status: `执行器未配置（${res.skipped}）`, stderr: '' }
+  try {
+    const payload = buildPayload()
+    payload.only_sample = i
+    const res = await verifySamples(payload, accessToken())
+    const one = (res && res.samples && res.samples[i]) || null
+    const next = [...sampleStates.value]
+    if (!one) {
+      next[i] = {
+        passed: false,
+        status: res && res.skipped ? `执行器未配置（${res.skipped}）` : '未收到结果',
+        expected: s.output,
+        actual: ''
       }
-    } catch (e) {
-      submitError.value = toApiError(e)
+    } else {
+      const actual = one.actual ?? ''
+      const passed = !!one.passed
+      next[i] = {
+        passed,
+        status: one.status || (passed ? 'Accepted（云端实跑）' : 'Wrong Answer'),
+        expected: s.output,
+        actual
+      }
     }
+    sampleStates.value = next
+  } catch (e) {
+    submitError.value = toApiError(e)
+    const next = [...sampleStates.value]
+    next[i] = { passed: false, status: '云端执行失败', expected: s.output, actual: '' }
+    sampleStates.value = next
+  } finally {
+    verifying.value = false
   }
-
-  const next = [...sampleStates.value]
-  if (!result) {
-    next[i] = { passed: false, status: '未收到结果', expected: s.output, actual: '' }
-  } else {
-    const passed = norm(result.stdout) === norm(s.output)
-    next[i] = {
-      passed,
-      status: passed ? (source === 'cloud' ? 'Accepted（云端实跑）' : 'Accepted') : result.status || 'Wrong Answer',
-      expected: s.output,
-      actual: result.stdout
-    }
-  }
-  sampleStates.value = next
-  verifying.value = false
 }
 
 /** 提交按钮禁用提示（按优先级取第一条未满足条件） */
@@ -497,8 +485,12 @@ async function init() {
     filename.value = resolveFilename()
     // C 题给 stdio 骨架、C++ 题给 bits/stdc++.h 骨架；下面若恢复出草稿会覆盖它
     code.value = skeletonFor(problem.value)
-    // make 题强制多文件；g++ 题默认单文件
-    submitMode.value = isMake.value ? 'multi' : 'single'
+    // make 题强制多文件；云端模式默认多文件编辑器（本地、加载快、样式与本站一致），
+    // 本地匿名模式仍默认单文件。下面是种子文件，用户切到「单文件」页签仍用本地 CodeEditor。
+    submitMode.value = isMake.value || needsSampleGate.value ? 'multi' : 'single'
+    if (submitMode.value === 'multi' && !multiFiles.value.length) {
+      multiFiles.value = [{ name: filename.value || resolveFilename(), content: code.value }]
+    }
     // 恢复上次源码（编辑草稿 localStorage / 提交暂存 sessionStorage，后者兼容旧路径）。
     // 内部赋值会触发草稿 watcher，但 400ms 防抖后写回的是刚恢复的同一内容，无副作用。
     try {
@@ -525,7 +517,7 @@ watch(() => route.params.pid, (nv, ov) => {
   if (route.name === 'problem-detail' && nv && nv !== ov) {
     code.value = SKELETON_CPP
     multiFiles.value = []
-    submitMode.value = 'single'
+    submitMode.value = isMake.value || needsSampleGate.value ? 'multi' : 'single'
     modeChoice.value = 'default'
     submitError.value = null
     init()
@@ -632,15 +624,8 @@ function onErrAction() {
                 v-model="multiFiles"
                 min-height="300px"
               />
-              <!-- supabase 模式：OneCompiler 嵌入式编辑器（写码 + 样例测试面） -->
-              <OneCompilerEditor
-                v-else-if="needsSampleGate"
-                ref="ocEditorRef"
-                v-model="code"
-                :language="isCProblem(problem) ? 'c' : 'cpp'"
-                :file-name="filename"
-                height="520px"
-              />
+              <!-- 本地代码编辑器（与多文件模式同一套，加载快 / 样式统一 / 支持语法高亮）。
+                   云端样例测试统一走 judge dry_run，不再依赖 OneCompiler iframe。 -->
               <CodeEditor
                 v-else
                 v-model="code"
